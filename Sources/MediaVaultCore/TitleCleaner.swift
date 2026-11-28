@@ -2,7 +2,7 @@ import Foundation
 
 /// Transforme les noms de fichiers techniques en titres lisibles.
 ///
-/// « Ben_L_Oncle_Soul_-_Soulman-99DF7997.webm » devient « Ben L Oncle Soul - Soulman ».
+/// « Le_Groupe_-_Titre-99DF7997.webm » devient « Le Groupe - Titre ».
 public enum TitleCleaner {
     public static func title(fromFilename filename: String) -> String {
         var name = (filename as NSString).deletingPathExtension
@@ -10,7 +10,7 @@ public enum TitleCleaner {
         name = name.replacingOccurrences(of: #"\.f\d{2,4}$"#, with: "", options: .regularExpression)
         // Identifiant hexadécimal ajouté en fin de nom par certains outils : « -99DF7997 ».
         name = name.replacingOccurrences(of: #"-[0-9A-F]{8}$"#, with: "", options: .regularExpression)
-        // Identifiant ajouté par cette version : « [dQw4w9WgXcQ] ».
+        // Identifiant ajouté par MediaVault : « [dQw4w9WgXcQ] ».
         name = name.replacingOccurrences(of: #"\s*\[[A-Za-z0-9_-]{6,}\]$"#, with: "", options: .regularExpression)
         name = name.replacingOccurrences(of: "_", with: " ")
         return tidy(name)
