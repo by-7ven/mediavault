@@ -22,7 +22,7 @@ public enum MediaKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// Sous-dossier de rangement (noms déjà utilisés par l'ancienne MediaVault).
+    /// Sous-dossier de rangement (noms sans accents, pour rester compatibles partout).
     public var folderName: String {
         switch self {
         case .video: return "Videos"
@@ -181,8 +181,8 @@ public final class LibraryStore: @unchecked Sendable {
         try? data.write(to: metadataFile, options: .atomic)
     }
 
-    /// Reprend la source et la date des fichiers téléchargés par l'ancienne MediaVault.
-    /// Lecture seule : l'ancien fichier n'est jamais modifié.
+    /// Reprend la source et la date depuis un index au format précédent (« library.json »).
+    /// Lecture seule : ce fichier n'est jamais modifié.
     private func importLegacyIfNeeded() {
         guard let legacyFile, metadata.isEmpty,
               let data = try? Data(contentsOf: legacyFile),

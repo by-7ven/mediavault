@@ -8,7 +8,7 @@ public enum TitleCleaner {
         var name = (filename as NSString).deletingPathExtension
         // Format intermédiaire de yt-dlp : « .f616 ».
         name = name.replacingOccurrences(of: #"\.f\d{2,4}$"#, with: "", options: .regularExpression)
-        // Identifiant ajouté par l'ancienne MediaVault : « -99DF7997 ».
+        // Identifiant hexadécimal ajouté en fin de nom par certains outils : « -99DF7997 ».
         name = name.replacingOccurrences(of: #"-[0-9A-F]{8}$"#, with: "", options: .regularExpression)
         // Identifiant ajouté par cette version : « [dQw4w9WgXcQ] ».
         name = name.replacingOccurrences(of: #"\s*\[[A-Za-z0-9_-]{6,}\]$"#, with: "", options: .regularExpression)
