@@ -25,17 +25,17 @@ shadow.shadowColor = color(0x000000, 0.35)
 shadow.shadowBlurRadius = 28
 shadow.shadowOffset = NSSize(width: 0, height: -12)
 shadow.set()
-color(0x6A3CF0).setFill()
+color(0x2E1A7A).setFill()
 shape.fill()
 ctx.restoreGState()
 
 ctx.saveGState()
 shape.addClip()
-NSGradient(colors: [color(0x8B6BFF), color(0x6A3CF0), color(0xE8457E)],
+NSGradient(colors: [color(0x5133C4), color(0x2C1878), color(0x8E2463)],
            atLocations: [0, 0.48, 1], colorSpace: .sRGB)!
     .draw(in: tile, angle: -55)
 // Reflet en haut, très léger.
-NSGradient(colors: [color(0xFFFFFF, 0.22), color(0xFFFFFF, 0)])!
+NSGradient(colors: [color(0xFFFFFF, 0.12), color(0xFFFFFF, 0)])!
     .draw(in: NSRect(x: 100, y: 560, width: 824, height: 364), angle: -90)
 ctx.restoreGState()
 
