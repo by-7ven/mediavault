@@ -68,6 +68,7 @@ import Testing
         #expect(args.contains("--merge-output-format"))
         #expect(args.contains { $0.contains("vcodec^=avc1") && $0.contains("height<=1080") })
         #expect(args.contains("after_move:MVPATH:%(filepath)s"))
+        #expect(args.contains("--progress"))
         #expect(args.contains("--no-playlist"))
         #expect(args.last == "https://youtu.be/x")
         #expect(!args.contains("--download-sections"))

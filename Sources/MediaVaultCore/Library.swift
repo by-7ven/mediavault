@@ -43,6 +43,8 @@ public struct MediaItem: Identifiable, Hashable, Sendable {
     public var duration: Double?
     public var size: Int64
     public var favorite: Bool
+    /// Vignette d'origine (celle de la plateforme), quand le fichier vient d'un lien.
+    public var thumbnail: URL? = nil
 
     public var url: URL { URL(fileURLWithPath: path) }
 }
@@ -55,9 +57,12 @@ public struct ItemMetadata: Codable, Hashable, Sendable {
     public var addedAt: Date?
     public var duration: Double?
     public var favorite: Bool?
+    public var thumbnail: URL?
 
     public init(title: String? = nil, source: URL? = nil, platform: Platform? = nil,
-                addedAt: Date? = nil, duration: Double? = nil, favorite: Bool? = nil) {
+                addedAt: Date? = nil, duration: Double? = nil, favorite: Bool? = nil,
+                thumbnail: URL? = nil) {
+        self.thumbnail = thumbnail
         self.title = title
         self.source = source
         self.platform = platform
@@ -108,7 +113,8 @@ public final class LibraryStore: @unchecked Sendable {
                 addedAt: meta.addedAt ?? values.creationDate ?? .distantPast,
                 duration: meta.duration,
                 size: Int64(values.fileSize ?? 0),
-                favorite: meta.favorite ?? false
+                favorite: meta.favorite ?? false,
+                thumbnail: meta.thumbnail
             ))
         }
         return items.sorted { $0.addedAt > $1.addedAt }
@@ -124,6 +130,7 @@ public final class LibraryStore: @unchecked Sendable {
             current.addedAt = update.addedAt ?? current.addedAt ?? Date()
             current.duration = update.duration ?? current.duration
             current.favorite = update.favorite ?? current.favorite
+            current.thumbnail = update.thumbnail ?? current.thumbnail
             metadata[path] = current
         }
         save()

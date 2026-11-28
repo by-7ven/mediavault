@@ -133,7 +133,7 @@ struct LibraryView: View {
                 )
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 18)], spacing: 20) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 18, alignment: .top)], spacing: 20) {
                         ForEach(items) { item in
                             LibraryCard(item: item, selected: selected == item.id)
                                 .onTapGesture { selected = item.id }
@@ -163,28 +163,39 @@ struct LibraryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ZStack(alignment: .bottomTrailing) {
-                FileThumbnail(url: item.url, kind: item.kind)
-                    .aspectRatio(16 / 9, contentMode: .fit)
-                if let duration = Format.duration(item.duration) {
-                    Text(duration)
-                        .font(.caption2.monospacedDigit().weight(.semibold))
-                        .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
-                        .foregroundStyle(.white)
-                        .padding(6)
+            // Cadre 16:9 fixe : toutes les vignettes ont la même taille, rognées si besoin.
+            Color.clear
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay {
+                    if let remote = item.thumbnail {
+                        RemoteThumbnail(url: remote)
+                    } else {
+                        FileThumbnail(url: item.url, kind: item.kind)
+                    }
                 }
-                if item.favorite {
-                    Image(systemName: "star.fill")
-                        .foregroundStyle(.yellow)
-                        .padding(6)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(alignment: .bottomTrailing) {
+                    if let duration = Format.duration(item.duration) {
+                        Text(duration)
+                            .font(.caption2.monospacedDigit().weight(.semibold))
+                            .padding(.horizontal, 5).padding(.vertical, 2)
+                            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
+                            .foregroundStyle(.white)
+                            .padding(6)
+                    }
                 }
-            }
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 3)
-            )
+                .overlay(alignment: .topTrailing) {
+                    if item.favorite {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(.yellow)
+                            .shadow(color: .black.opacity(0.4), radius: 2)
+                            .padding(7)
+                    }
+                }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 3)
+                )
             Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(2)
             HStack(spacing: 6) {
                 PlatformBadge(platform: item.platform)
@@ -265,7 +276,17 @@ struct FileThumbnail: View {
     var kind: MediaKind?
     @State private var image: NSImage?
 
+    private var isAudio: Bool { (kind ?? MediaKind.of(url)) == .audio }
+
     var body: some View {
+        if isAudio {
+            AudioTile(seed: url.lastPathComponent)
+        } else {
+            picture
+        }
+    }
+
+    private var picture: some View {
         GeometryReader { proxy in
             ZStack {
                 Rectangle().fill(.quaternary)
@@ -296,9 +317,10 @@ final class ThumbnailCache {
         let request = QLThumbnailGenerator.Request(
             fileAt: url, size: CGSize(width: 480, height: 270), scale: 2, representationTypes: .thumbnail
         )
-        var image = (try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request))?.nsImage
-        if image == nil, MediaKind.of(url) == .video {
-            image = await frameWithFFmpeg(url)
+        // Vidéos : une image prise après le début (la première est souvent noire).
+        var image = MediaKind.of(url) == .video ? await frameWithFFmpeg(url) : nil
+        if image == nil {
+            image = (try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request))?.nsImage
         }
         if let image { cache.setObject(image, forKey: url as NSURL) }
         return image
@@ -315,7 +337,7 @@ final class ThumbnailCache {
         let file = folder.appendingPathComponent("\(name).jpg")
         if let image = NSImage(contentsOf: file) { return image }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for offset in ["3", "0"] {
+        for offset in ["8", "2", "0"] {
             let result = try? await ProcessRunner().run(ffmpeg, arguments: [
                 "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", offset, "-i", url.path,
                 "-frames:v", "1", "-vf", "scale=480:-2", file.path,
@@ -323,6 +345,31 @@ final class ThumbnailCache {
             if result?.status == 0, let image = NSImage(contentsOf: file) { return image }
         }
         return nil
+    }
+}
+
+/// Tuile des fichiers audio : un dégradé (couleur tirée du nom) et une onde sonore.
+struct AudioTile: View {
+    let seed: String
+
+    private var colors: [Color] {
+        let palettes: [[Color]] = [
+            [Color(red: 0.36, green: 0.20, blue: 0.80), Color(red: 0.85, green: 0.30, blue: 0.55)],
+            [Color(red: 0.05, green: 0.45, blue: 0.55), Color(red: 0.20, green: 0.75, blue: 0.60)],
+            [Color(red: 0.80, green: 0.40, blue: 0.15), Color(red: 0.95, green: 0.70, blue: 0.30)],
+            [Color(red: 0.15, green: 0.25, blue: 0.55), Color(red: 0.35, green: 0.55, blue: 0.95)],
+        ]
+        return palettes[seed.unicodeScalars.reduce(0) { $0 + Int($1.value) } % palettes.count]
+    }
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8)
+            .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(
+                Image(systemName: "waveform")
+                    .font(.system(size: 34, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.9))
+            )
     }
 }
 

@@ -15,7 +15,11 @@ public struct ToolPaths: Equatable, Sendable {
 
 public enum Tools {
     /// Dossier de données de l'app : `~/Library/Application Support/MediaVault/v2`.
+    /// `MEDIAVAULT_SUPPORT_DIR` permet de lancer l'app sur des données séparées (démo, tests).
     public static func supportDirectory(fileManager: FileManager = .default) -> URL {
+        if let custom = ProcessInfo.processInfo.environment["MEDIAVAULT_SUPPORT_DIR"], !custom.isEmpty {
+            return URL(fileURLWithPath: custom, isDirectory: true)
+        }
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
         return base.appendingPathComponent("MediaVault/v2", isDirectory: true)

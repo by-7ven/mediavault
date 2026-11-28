@@ -268,7 +268,7 @@ struct RecentStrip: View {
                     Spacer()
                     Button("Tout voir") { model.selection = .library(nil) }.buttonStyle(.link)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 16)], spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 16, alignment: .top)], spacing: 16) {
                     ForEach(recent) { item in
                         LibraryCard(item: item)
                     }

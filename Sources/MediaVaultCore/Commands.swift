@@ -55,6 +55,8 @@ public enum Commands {
                 : "%(title).130B (extrait) [%(id)s].%(ext)s",
             "--print", "after_move:\(pathMarker)%(filepath)s",
             "--no-simulate",
+            // « --print » rend yt-dlp silencieux : on redemande la progression.
+            "--progress",
         ]
         if let ffmpegDirectory {
             arguments += ["--ffmpeg-location", ffmpegDirectory.path]

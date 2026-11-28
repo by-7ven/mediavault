@@ -91,7 +91,8 @@ final class AppModel: ObservableObject {
 
     init() {
         let support = Tools.supportDirectory()
-        let root = URL(fileURLWithPath: UserDefaults.standard.string(forKey: "libraryPath") ?? AppModel.defaultLibrary.path)
+        let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["MEDIAVAULT_LIBRARY_DIR"]
+            ?? UserDefaults.standard.string(forKey: "libraryPath") ?? AppModel.defaultLibrary.path)
         let legacy = support.deletingLastPathComponent().appendingPathComponent("library.json")
         library = LibraryStore(root: root, metadataFile: support.appendingPathComponent("library.json"), legacyFile: legacy)
         tools = Tools.locate(bundleResources: Bundle.main.resourceURL, support: support)
@@ -317,8 +318,23 @@ final class AppModel: ObservableObject {
     private func execute(_ job: Job, runner: ProcessRunner) async throws -> URL? {
         guard let tools else { throw MediaVaultError.toolMissing("yt-dlp") }
         let id = job.id
+        var job = job
         switch job.work {
         case .download(let request):
+            // Liens collés en lot : on lit titre et miniature juste avant de commencer.
+            if job.thumbnail == nil {
+                update(id) { $0.phase = "Lecture du lien…" }
+                if let info = try? await fetchInfo(request.url) {
+                    infoCache[request.url] = info
+                    update(id) {
+                        $0.title = info.title
+                        $0.thumbnail = info.thumbnail
+                        $0.duration = info.duration
+                    }
+                    job.title = info.title
+                    job.duration = info.duration
+                }
+            }
             let kind: MediaKind = request.kind == .video ? .video : .audio
             let folder = library.folder(for: kind)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -339,7 +355,8 @@ final class AppModel: ObservableObject {
                 source: request.url,
                 platform: job.platform,
                 addedAt: Date(),
-                duration: request.clip.map { $0.end - $0.start } ?? job.duration
+                duration: request.clip.map { $0.end - $0.start } ?? job.duration,
+                thumbnail: infoCache[request.url]?.thumbnail ?? job.thumbnail
             ))
             return URL(fileURLWithPath: path)
 
